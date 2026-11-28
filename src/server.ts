@@ -6,15 +6,17 @@ import {
   RuntimeEngine,
   RuntimeContext,
   loadCatalog,
-  loadDomainManifestFromStore,
-  loadTaskFromManifest,
+  loadKnowledgeModelFromStore,
+  parseTaskDefinition,
+  loadTaskFromTaskDefinition,
   buildInference,
   type ProviderConfig,
   StreamLogger,
   LevelFilterLogger,
   type LogLevel,
   KnowledgeCatalogError,
-  DomainManifestError,
+  KnowledgeModelError,
+  TaskDefinitionError,
   TaskExecutionError,
   TaskInputValidationError,
 } from '@commonkads/engine';
@@ -131,8 +133,33 @@ export function createServer(deps: ServerDeps = {}): Express {
         return;
       }
 
-      const manifest = await loadDomainManifestFromStore(fileStore, entry.path);
-      const task = loadTaskFromManifest(manifest);
+      const manifest = await loadKnowledgeModelFromStore(fileStore, entry.path);
+      const normalised = entry.path.endsWith('/') ? entry.path : `${entry.path}/`;
+      const explicitTask = manifest.layers?.task;
+      let taskStorePaths: string[];
+      if (explicitTask !== undefined) {
+        taskStorePaths = (Array.isArray(explicitTask) ? explicitTask : [explicitTask]).map(
+          (p) => `${normalised}${p}`,
+        );
+      } else {
+        const taskPrefix = `${normalised}task/`;
+        const listed = await fileStore.list(taskPrefix);
+        taskStorePaths = listed.filter(
+          (p) => p.endsWith('.yml') && !p.slice(taskPrefix.length).includes('/'),
+        );
+      }
+      if (taskStorePaths.length === 0) {
+        res.status(400).json({
+          error: {
+            code: 'UNKNOWN_DOMAIN',
+            message: `No task definition found for domain "${domain}"`,
+          },
+        });
+        return;
+      }
+      const taskRaw = await fileStore.read(taskStorePaths[0]);
+      const taskDef = parseTaskDefinition(taskRaw, taskStorePaths[0]);
+      const task = loadTaskFromTaskDefinition(taskDef, entry.path, manifest.imports);
 
       const logger = logLevel ? new LevelFilterLogger(new StreamLogger(), logLevel) : undefined;
 
@@ -185,7 +212,11 @@ export function createServer(deps: ServerDeps = {}): Express {
           .json({ error: { code: 'EXECUTION_ERROR', message: err.message, step: err.step } });
         return;
       }
-      if (err instanceof DomainManifestError || err instanceof KnowledgeCatalogError) {
+      if (
+        err instanceof KnowledgeModelError ||
+        err instanceof TaskDefinitionError ||
+        err instanceof KnowledgeCatalogError
+      ) {
         res.status(500).json({
           error: { code: 'CONFIGURATION_ERROR', message: (err as Error).message },
         });
