@@ -16,14 +16,19 @@ const CATALOG_YML = `domains:
     name: Test Domain
     path: test-domain/`;
 
-const MANIFEST_YML = `name: Test Domain
-task: assessment
-psm: assessment-with-abstraction
-knowledge:
-  ontologyPath: ontology.yml
-  normsPath: norms.yml
-  abstractionPath: abstraction.yml
-  evaluationPath: evaluation.yml`;
+const KNOWLEDGE_MODEL_YML = `name: Test Domain`;
+
+const TASK_YML = `name: test-domain-assessment
+goal: Test assessment
+roles:
+  input: [x]
+  output: [result]
+template: assessment-with-abstraction
+role-mappings:
+  ontology: ontology.yml
+  norms: norms.yml
+  abstraction: abstraction.yml
+  evaluation: evaluation.yml`;
 
 class FakeFileStore implements IStorageBackend {
   constructor(private readonly files: Record<string, string> = {}) {}
@@ -54,7 +59,8 @@ class FakeInference implements InferenceProvider {
 function withCatalog(extra: Record<string, string> = {}): FakeFileStore {
   return new FakeFileStore({
     'catalog.yml': CATALOG_YML,
-    'test-domain/domain.yml': MANIFEST_YML,
+    'test-domain/knowledge-model.yml': KNOWLEDGE_MODEL_YML,
+    'test-domain/task/assessment.yml': TASK_YML,
     'test-domain/ontology.yml': 'ontology',
     'test-domain/norms.yml': 'norms',
     'test-domain/abstraction.yml': 'abstraction',

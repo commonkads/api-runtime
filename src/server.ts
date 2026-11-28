@@ -58,17 +58,6 @@ export interface ServerDeps {
   inference?: InferenceProvider;
 }
 
-// domainPath comes from catalog.yml, which is operator-controlled, not from request input.
-function buildDomainFileStore(catalogStore: IStorageBackend, domainPath: string): IStorageBackend {
-  const prefix = domainPath.endsWith('/') ? domainPath : `${domainPath}/`;
-  return {
-    read: (path) => catalogStore.read(`${prefix}${path}`),
-    readWithVersion: (path) => catalogStore.readWithVersion(`${prefix}${path}`),
-    list: async (subPrefix = '') =>
-      (await catalogStore.list(`${prefix}${subPrefix}`)).map((p) => p.slice(prefix.length)),
-  };
-}
-
 export function createServer(deps: ServerDeps = {}): Express {
   const fileStore =
     deps.fileStore ?? new LocalFileStore(process.env['COMMONKADS_KNOWLEDGE_ROOT'] ?? '/knowledge');
@@ -163,10 +152,9 @@ export function createServer(deps: ServerDeps = {}): Express {
 
       const logger = logLevel ? new LevelFilterLogger(new StreamLogger(), logLevel) : undefined;
 
-      const domainFileStore = buildDomainFileStore(fileStore, entry.path);
       const domainCatalog: ICatalog = {
         getTask: async (_id: string) => task,
-        getModel: (id: string) => domainFileStore.readWithVersion(id),
+        getModel: (id: string) => fileStore.readWithVersion(id),
       };
 
       const context = new RuntimeContext({
