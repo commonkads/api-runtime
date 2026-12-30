@@ -51,8 +51,11 @@ class FakeInference implements InferenceProvider {
   private callCount = 0;
   async infer(_prompt: string, _options?: InferenceOptions): Promise<string> {
     this.callCount++;
-    // Assessment PSM: odd calls are 'abstract' (needs object), even are 'evaluate' (needs array)
-    return this.callCount % 2 === 1 ? JSON.stringify({ derivedValue: 1 }) : JSON.stringify([]);
+    // Assessment PSM: odd calls are 'abstract' (needs object), even are 'evaluate' (needs a
+    // non-empty array of {name, result: 'Pass' | 'Fail'}; the engine rejects empty or malformed verdicts)
+    return this.callCount % 2 === 1
+      ? JSON.stringify({ derivedValue: 1 })
+      : JSON.stringify([{ name: 'norm-1', result: 'Pass' }]);
   }
 }
 
