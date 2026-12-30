@@ -2,9 +2,17 @@
 
 ## Table of Contents
 
+- [0.4.0 — 2026-12-30](#040--2026-12-30)
 - [0.3.0 — 2026-12-29](#030--2026-12-29)
 - [0.2.0 — 2026-11-27](#020--2026-11-27)
 - [0.1.0 — 2026-11-26](#010--2026-11-26)
+
+---
+
+## [0.4.0] — 2026-12-30
+
+- Updated `@commonkads/engine` to `^0.11.0` — the engine now rejects malformed Assessment and Diagnosis verdicts instead of treating them as a pass, enforces task `outputSchema`, validates `catalog.yml`/`knowledge-model.yml`, and fails duplicate task names (see the engine changelog for the full list)
+- Test fixture: the fake inference provider now returns a valid `evaluate` verdict (`[{name, result: 'Pass'}]`) instead of `[]`, since the engine rejects empty or malformed assessment verdicts rather than treating them as a pass
 
 ---
 
